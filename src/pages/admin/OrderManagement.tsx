@@ -27,17 +27,17 @@ const OrderManagement: React.FC = () => {
   const [batchSubmitting, setBatchSubmitting] = useState(false);
   const { dialogState, confirm, closeDialog } = useConfirmDialog();
 
-  const handleBatchSubmitToFlextock = async () => {
+  const handleBatchSubmitToAkkedli = async () => {
     if (selectedOrderIds.length === 0) return;
     try {
       setBatchSubmitting(true);
-      const res = await orderApi.bulkSubmitFlextock(selectedOrderIds);
+      const res = await orderApi.bulkSubmitAkkedli(selectedOrderIds);
       const results = res.data || [];
       const successful = results.filter((r) => r.status === 'success').length;
       const failed = results.filter((r) => r.status === 'failed').length;
 
       if (failed === 0) {
-        toast.success(`All ${successful} orders submitted to Flextock successfully!`);
+        toast.success(`All ${successful} orders submitted to Akkedli successfully!`);
       } else {
         toast.warning(`${successful} orders submitted, ${failed} failed.`);
       }
@@ -45,7 +45,7 @@ const OrderManagement: React.FC = () => {
       setSelectedOrderIds([]);
       fetchOrders();
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || 'Failed to submit selected orders to Flextock');
+      toast.error(err?.response?.data?.message || 'Failed to submit selected orders to Akkedli');
     } finally {
       setBatchSubmitting(false);
     }
@@ -299,18 +299,40 @@ const OrderManagement: React.FC = () => {
       ),
     },
     {
-      key: 'flextockSubmission' as any,
-      title: 'Flextock',
+      key: 'akkedliSubmission' as any,
+      title: 'Akkedli',
       render: (_, row: Order) => {
-        const sub = row.flextockSubmission;
+        const sub = row.akkedliSubmission;
+        if (sub?.confirmationStatus === 'confirmed') {
+          return (
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+              title={`Akkedli Confirmed: ${sub.externalOrderId || 'Confirmed'}`}
+            >
+              <CheckCircle className="h-3 w-3 text-emerald-600" />
+              Confirmed
+            </span>
+          );
+        }
+        if (sub?.confirmationStatus === 'cancelled') {
+          return (
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200"
+              title="Cancelled via Akkedli"
+            >
+              <XCircle className="h-3 w-3 text-rose-500" />
+              Cancelled
+            </span>
+          );
+        }
         if (sub?.status === 'submitted') {
           return (
             <span
               className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200"
-              title={`Flextock Code: ${sub.flextockOrderCode || 'Submitted'}`}
+              title={`External Order ID: ${sub.externalOrderId || 'Submitted'}`}
             >
-              <Truck className="h-3 w-3 text-blue-600" />
-              {sub.flextockOrderCode ? sub.flextockOrderCode.slice(0, 14) : 'Submitted'}
+              <MessageSquare className="h-3 w-3 text-blue-600" />
+              Sent (WA Pending)
             </span>
           );
         }
@@ -364,17 +386,17 @@ const OrderManagement: React.FC = () => {
       icon: <Package className="h-4 w-4" />,
     },
     {
-      label: 'Submit to Flextock',
+      label: 'Submit to Akkedli',
       onClick: async (order: Order) => {
         try {
-          await orderApi.retryFlextock(order._id);
-          toast.success('Submitted to Flextock successfully');
+          await orderApi.retryAkkedli(order._id);
+          toast.success('Submitted to Akkedli successfully');
           fetchOrders();
         } catch (error: any) {
-          toast.error(error?.response?.data?.message || 'Failed to submit to Flextock');
+          toast.error(error?.response?.data?.message || 'Failed to submit to Akkedli');
         }
       },
-      icon: <Truck className="h-4 w-4" />,
+      icon: <MessageSquare className="h-4 w-4" />,
     },
     {
       label: 'Mark as On Way',
@@ -439,19 +461,19 @@ const OrderManagement: React.FC = () => {
         />
       </div>
 
-      {/* Batch Action Toolbar for Flextock */}
+      {/* Batch Action Toolbar for Akkedli */}
       {selectedOrderIds.length > 0 && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-xl border border-white/20 animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-md shadow-inner flex-shrink-0">
-              <Truck className="h-5 w-5 text-white" />
+              <MessageSquare className="h-5 w-5 text-white" />
             </div>
             <div>
               <p className="font-bold text-sm">
                 {selectedOrderIds.length} {selectedOrderIds.length === 1 ? 'order' : 'orders'} selected
               </p>
               <p className="text-xs text-blue-100">
-                Submit selected orders directly to Flextock fulfillment
+                Submit selected orders to Akkedli WhatsApp confirmation
               </p>
             </div>
           </div>
@@ -460,11 +482,11 @@ const OrderManagement: React.FC = () => {
             <Button
               size="sm"
               disabled={batchSubmitting}
-              onClick={handleBatchSubmitToFlextock}
+              onClick={handleBatchSubmitToAkkedli}
               className="bg-white text-blue-700 hover:bg-blue-50 font-bold shadow-md h-9 px-4 rounded-xl text-xs"
             >
-              <Truck className={`mr-1.5 h-4 w-4 ${batchSubmitting ? 'animate-bounce' : ''}`} />
-              {batchSubmitting ? 'Submitting to Flextock...' : `Submit ${selectedOrderIds.length} to Flextock`}
+              <MessageSquare className={`mr-1.5 h-4 w-4 ${batchSubmitting ? 'animate-bounce' : ''}`} />
+              {batchSubmitting ? 'Submitting to Akkedli...' : `Submit ${selectedOrderIds.length} to Akkedli`}
             </Button>
             <Button
               size="sm"

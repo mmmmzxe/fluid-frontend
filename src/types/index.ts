@@ -5,7 +5,7 @@ export type { ProductVariant, Product } from './product';
 export type {
   WhatsAppConfirmation,
   DepositConfirmation,
-  FlextockSubmission,
+  AkkedliSubmission,
   OrderStatus,
   Order,
 } from './order';

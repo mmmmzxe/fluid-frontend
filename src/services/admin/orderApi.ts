@@ -70,20 +70,15 @@ export const orderApi = {
     return response.data;
   },
 
-  retryFlextock: async (id: string): Promise<ApiResponse<Order>> => {
-    const response = await api.post(`/order/${id}/retry-flextock`);
+  retryAkkedli: async (id: string): Promise<ApiResponse<Order>> => {
+    const response = await api.post(`/order/${id}/retry-akkedli`);
     return response.data;
   },
 
-  syncFlextock: async (id: string): Promise<ApiResponse<Order>> => {
-    const response = await api.post(`/order/${id}/sync-flextock`);
-    return response.data;
-  },
-
-  bulkSubmitFlextock: async (
+  bulkSubmitAkkedli: async (
     orderIds: string[],
   ): Promise<ApiResponse<{ id: string; status: string; error?: string }[]>> => {
-    const response = await api.post('/order/bulk-submit-flextock', { orderIds });
+    const response = await api.post('/order/bulk-submit-akkedli', { orderIds });
     return response.data;
   },
 };

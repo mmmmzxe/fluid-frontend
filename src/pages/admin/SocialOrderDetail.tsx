@@ -28,7 +28,7 @@ import {
   PlusCircle,
   Trash2,
   Minus,
-  Truck,
+  MessageSquare,
   RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -246,8 +246,7 @@ const SocialOrderDetail: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
-  const [retryingFlextock, setRetryingFlextock] = useState(false);
-  const [syncingFlextock, setSyncingFlextock] = useState(false);
+  const [retryingAkkedli, setRetryingAkkedli] = useState(false);
 
   // Edit Modal
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -315,37 +314,23 @@ const SocialOrderDetail: React.FC = () => {
     finally { setUpdatingStatus(false); }
   };
 
-  const handleRetryFlextock = async () => {
+  const handleRetryAkkedli = async () => {
     if (!id) return;
-    setRetryingFlextock(true);
+    setRetryingAkkedli(true);
     try {
-      const res = await socialOrderApi.retryFlextock(id);
+      const res = await socialOrderApi.retryAkkedli(id);
       setOrder(res.data);
-      if (res.data?.flextockSubmission?.status === 'submitted') {
-        toast.success(`Submitted to Flextock: ${res.data.flextockSubmission.flextockOrderCode}`);
-      } else if (res.data?.flextockSubmission?.status === 'failed') {
-        toast.error(`Flextock submission failed: ${res.data.flextockSubmission.lastError || 'Unknown error'}`);
+      if (res.data?.akkedliSubmission?.status === 'submitted') {
+        toast.success(`Submitted to Akkedli: ${res.data.akkedliSubmission.externalOrderId}`);
+      } else if (res.data?.akkedliSubmission?.status === 'failed') {
+        toast.error(`Akkedli submission failed: ${res.data.akkedliSubmission.lastError || 'Unknown error'}`);
       } else {
-        toast.info('Flextock submission attempted');
+        toast.info('Akkedli submission attempted');
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'Failed to submit to Flextock');
+      toast.error(err?.response?.data?.message || err?.message || 'Failed to submit to Akkedli');
     } finally {
-      setRetryingFlextock(false);
-    }
-  };
-
-  const handleSyncFlextock = async () => {
-    if (!id) return;
-    setSyncingFlextock(true);
-    try {
-      const res = await socialOrderApi.syncFlextock(id);
-      setOrder(res.data);
-      toast.success('Flextock status synced successfully!');
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message || err?.message || 'Failed to sync with Flextock');
-    } finally {
-      setSyncingFlextock(false);
+      setRetryingAkkedli(false);
     }
   };
 
@@ -535,100 +520,95 @@ const SocialOrderDetail: React.FC = () => {
         </div>
       )}
 
-      {/* ── Flextock Fulfillment Card ────────────────────────────────────── */}
+      {/* ── Akkedli WhatsApp Confirmation Card ───────────────────────────── */}
       <div className="rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50/70 via-indigo-50/30 to-white p-5 shadow-sm space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm flex-shrink-0">
-              <Truck className="h-5 w-5" />
+              <MessageSquare className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-gray-900 text-base">Flextock Fulfillment</h3>
-                {order.flextockSubmission?.status === 'submitted' && (
+                <h3 className="font-semibold text-gray-900 text-base">Akkedli Order Confirmation</h3>
+                {order.akkedliSubmission?.confirmationStatus === 'confirmed' ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    <Check className="h-3 w-3" /> Submitted
+                    <Check className="h-3 w-3" /> Confirmed via Akkedli
                   </span>
-                )}
-                {order.flextockSubmission?.status === 'failed' && (
+                ) : order.akkedliSubmission?.confirmationStatus === 'cancelled' ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                    <X className="h-3 w-3" /> Cancelled via Akkedli
+                  </span>
+                ) : order.akkedliSubmission?.status === 'submitted' ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+                    <Check className="h-3 w-3" /> Sent (WA Pending)
+                  </span>
+                ) : order.akkedliSubmission?.status === 'failed' ? (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
                     <AlertCircle className="h-3 w-3" /> Submission Failed
                   </span>
-                )}
-                {(!order.flextockSubmission || order.flextockSubmission?.status === 'not_submitted') && (
+                ) : (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
                     {order.status === 'confirmed' ? 'Pending Submission' : 'Awaiting Order Confirmation'}
                   </span>
                 )}
               </div>
               <p className="text-xs text-gray-500 mt-0.5">
-                {order.flextockSubmission?.status === 'submitted'
-                  ? `External order code: ${order.flextockSubmission.flextockOrderCode}`
-                  : 'Automatic fulfillment dispatch via Flextock API on order confirmation'}
+                {order.akkedliSubmission?.status === 'submitted'
+                  ? `External order ID: ${order.akkedliSubmission.externalOrderId}`
+                  : 'Automatic WhatsApp confirmation dispatch via Akkedli Custom Store API'}
               </p>
             </div>
           </div>
 
           {/* Action buttons */}
           <div className="flex items-center gap-2 flex-wrap">
-            {isSuperAdmin && order.flextockSubmission?.status === 'submitted' && (
+            {isSuperAdmin && order.status !== 'cancelled' && order.akkedliSubmission?.status !== 'submitted' && (
               <Button
                 size="sm"
-                variant="outline"
-                disabled={syncingFlextock}
-                onClick={handleSyncFlextock}
-                className="bg-white border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800 rounded-xl text-xs h-8"
-              >
-                <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${syncingFlextock ? 'animate-spin' : ''}`} />
-                {syncingFlextock ? 'Syncing...' : 'Sync Status'}
-              </Button>
-            )}
-
-            {isSuperAdmin && order.status === 'confirmed' && order.flextockSubmission?.status !== 'submitted' && (
-              <Button
-                size="sm"
-                disabled={retryingFlextock}
-                onClick={handleRetryFlextock}
+                disabled={retryingAkkedli}
+                onClick={handleRetryAkkedli}
                 className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs h-8 shadow-sm"
               >
-                <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${retryingFlextock ? 'animate-spin' : ''}`} />
-                {retryingFlextock ? 'Submitting to Flextock...' : 'Submit to Flextock'}
+                <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${retryingAkkedli ? 'animate-spin' : ''}`} />
+                {retryingAkkedli ? 'Submitting to Akkedli...' : 'Submit to Akkedli'}
               </Button>
             )}
           </div>
         </div>
 
         {/* Detailed submission info when available */}
-        {(order.flextockSubmission?.flextockOrderCode || order.flextockSubmission?.lastError || order.flextockSubmission?.lastStatusNote) && (
+        {(order.akkedliSubmission?.externalOrderId || order.akkedliSubmission?.lastError || order.akkedliSubmission?.akkedliOrderId) && (
           <div className="pt-2 border-t border-blue-100/60 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
-            {order.flextockSubmission.flextockOrderCode && (
+            {order.akkedliSubmission.externalOrderId && (
               <div>
-                <span className="text-gray-400 block font-medium">FLEXTOCK ORDER CODE</span>
-                <span className="font-mono font-semibold text-gray-800">{order.flextockSubmission.flextockOrderCode}</span>
+                <span className="text-gray-400 block font-medium">EXTERNAL ORDER ID</span>
+                <span className="font-mono font-semibold text-gray-800">{order.akkedliSubmission.externalOrderId}</span>
               </div>
             )}
-            {order.flextockSubmission.submittedAt && (
+            {order.akkedliSubmission.submittedAt && (
               <div>
                 <span className="text-gray-400 block font-medium">SUBMITTED AT</span>
-                <span className="text-gray-700">{formatDate(order.flextockSubmission.submittedAt)}</span>
+                <span className="text-gray-700">{formatDate(order.akkedliSubmission.submittedAt)}</span>
               </div>
             )}
-            {order.flextockSubmission.attempts > 0 && (
+            {order.akkedliSubmission.attempts > 0 && (
               <div>
                 <span className="text-gray-400 block font-medium">SUBMISSION ATTEMPTS</span>
-                <span className="text-gray-700">{order.flextockSubmission.attempts} attempt(s)</span>
+                <span className="text-gray-700">{order.akkedliSubmission.attempts} attempt(s)</span>
               </div>
             )}
-            {order.flextockSubmission.lastStatusNote && (
+            {order.akkedliSubmission.akkedliOrderId && (
               <div className="sm:col-span-2 md:col-span-3 bg-blue-100/50 p-2.5 rounded-lg border border-blue-200/50">
-                <span className="text-blue-900 font-medium block">Tracking Update:</span>
-                <span className="text-blue-800">{order.flextockSubmission.lastStatusNote}</span>
+                <span className="text-blue-900 font-medium block">Akkedli Order ID:</span>
+                <span className="font-mono text-blue-800">{order.akkedliSubmission.akkedliOrderId}</span>
               </div>
             )}
-            {order.flextockSubmission.lastError && (
+            {order.akkedliSubmission.lastError && (
               <div className="sm:col-span-2 md:col-span-3 bg-rose-50 p-2.5 rounded-lg border border-rose-200">
-                <span className="text-rose-900 font-medium block">Error Details:</span>
-                <span className="text-rose-700">{order.flextockSubmission.lastError}</span>
+                <span className="text-rose-900 font-medium block">
+                  Error Details{order.akkedliSubmission.lastErrorCode ? ` (${order.akkedliSubmission.lastErrorCode})` : ''}:
+                </span>
+                <span className="text-rose-700">{order.akkedliSubmission.lastError}</span>
               </div>
             )}
           </div>

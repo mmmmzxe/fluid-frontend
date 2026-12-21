@@ -65,23 +65,17 @@ export const socialOrderApi = {
     return response.data;
   },
 
-  /** SuperAdmin: retry submitting an order to Flextock */
-  retryFlextock: async (id: string): Promise<ApiResponse<SocialOrder>> => {
-    const response = await api.post(`/social-orders/${id}/retry-flextock`);
+  /** SuperAdmin: submit or retry submitting an order to Akkedli */
+  retryAkkedli: async (id: string): Promise<ApiResponse<SocialOrder>> => {
+    const response = await api.post(`/social-orders/${id}/retry-akkedli`);
     return response.data;
   },
 
-  /** SuperAdmin: sync order tracking from Flextock */
-  syncFlextock: async (id: string): Promise<ApiResponse<SocialOrder>> => {
-    const response = await api.post(`/social-orders/${id}/sync-flextock`);
-    return response.data;
-  },
-
-  /** SuperAdmin: bulk submit selected social orders to Flextock */
-  bulkSubmitFlextock: async (
+  /** SuperAdmin: bulk submit selected social orders to Akkedli */
+  bulkSubmitAkkedli: async (
     orderIds: string[],
   ): Promise<ApiResponse<{ id: string; status: string; error?: string }[]>> => {
-    const response = await api.post('/social-orders/bulk-submit-flextock', { orderIds });
+    const response = await api.post('/social-orders/bulk-submit-akkedli', { orderIds });
     return response.data;
   },
 };

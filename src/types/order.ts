@@ -14,13 +14,18 @@ export interface DepositConfirmation {
   whatsappMessageId: string;
 }
 
-export interface FlextockSubmission {
+export interface AkkedliSubmission {
   status: 'not_submitted' | 'submitted' | 'failed';
   submittedAt?: string;
-  flextockOrderCode?: string;
+  externalOrderId?: string;
+  akkedliOrderId?: string;
+  confirmationStatus?: 'pending' | 'confirmed' | 'cancelled';
+  confirmedAt?: string;
+  cancelledAt?: string;
   lastError?: string;
+  lastErrorCode?: string;
   attempts: number;
-  lastStatusNote?: string;
+  lastWebhookEventId?: string;
   lastSyncedAt?: string;
 }
 
@@ -74,6 +79,6 @@ export interface Order {
   whatsappConfirmation?: WhatsAppConfirmation;
   depositConfirmation?: DepositConfirmation;
 
-  // Flextock integration
-  flextockSubmission?: FlextockSubmission;
+  // Akkedli integration
+  akkedliSubmission?: AkkedliSubmission;
 }
