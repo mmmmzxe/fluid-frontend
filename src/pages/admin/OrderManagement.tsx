@@ -389,8 +389,13 @@ const OrderManagement: React.FC = () => {
       label: 'Submit to Akkedli',
       onClick: async (order: Order) => {
         try {
-          await orderApi.retryAkkedli(order._id);
-          toast.success('Submitted to Akkedli successfully');
+          const res = await orderApi.retryAkkedli(order._id);
+          const updatedOrder = (res as any)?.data || res;
+          if (updatedOrder?.akkedliSubmission?.status === 'failed') {
+            toast.error(`Akkedli submission failed: ${updatedOrder.akkedliSubmission.lastError || 'Unknown error'}`);
+          } else {
+            toast.success('Submitted to Akkedli successfully');
+          }
           fetchOrders();
         } catch (error: any) {
           toast.error(error?.response?.data?.message || 'Failed to submit to Akkedli');
