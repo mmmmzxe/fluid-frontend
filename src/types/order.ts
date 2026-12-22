@@ -1,19 +1,5 @@
 import type { CloudinaryImage } from './category';
 
-export interface WhatsAppConfirmation {
-  confirmedVia: 'whatsapp';
-  confirmedAt: string;
-  whatsappPhone: string;
-  whatsappMessageId: string;
-}
-
-export interface DepositConfirmation {
-  depositConfirmed: boolean;
-  confirmedVia: 'whatsapp';
-  confirmedAt: string;
-  whatsappMessageId: string;
-}
-
 export interface FlextockSubmission {
   status: 'not_submitted' | 'submitted' | 'failed';
   submittedAt?: string;
@@ -84,10 +70,6 @@ export interface Order {
   email?: string;
   deposit?: number;
   depositReceipt?: CloudinaryImage;
-
-  // WhatsApp integration
-  whatsappConfirmation?: WhatsAppConfirmation;
-  depositConfirmation?: DepositConfirmation;
 
   // Akkedli integration
   akkedliSubmission?: AkkedliSubmission;

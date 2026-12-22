@@ -300,25 +300,6 @@ const OrderManagement: React.FC = () => {
               {getStatusLabel(value)}
             </span>
           </EnhancedBadge>
-          {/* WhatsApp confirmation badges */}
-          {row.whatsappConfirmation?.confirmedAt && (
-            <span
-              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700 border border-green-200"
-              title={`Confirmed via WhatsApp on ${new Date(row.whatsappConfirmation.confirmedAt).toLocaleString()}`}
-            >
-              <MessageSquare className="h-2.5 w-2.5" />
-              WA Confirmed
-            </span>
-          )}
-          {row.depositConfirmation?.depositConfirmed && (
-            <span
-              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200"
-              title={`Deposit confirmed via WhatsApp on ${new Date(row.depositConfirmation.confirmedAt).toLocaleString()}`}
-            >
-              <MessageSquare className="h-2.5 w-2.5" />
-              WA Deposit ✓
-            </span>
-          )}
         </div>
       ),
     },

@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  FolderOpen, HeadphonesIcon, LayoutDashboard, Megaphone, MessageSquare,
+  FolderOpen, HeadphonesIcon, LayoutDashboard, Megaphone,
   Package, Share2, ShoppingCart, Truck, Users,
 } from 'lucide-react';
 import type { AdminRole } from '@/lib/adminSession';
@@ -22,7 +22,6 @@ export const ADMIN_NAVIGATION: readonly AdminNavigationItem[] = [
   { title: 'Support', url: '/admin/support', icon: HeadphonesIcon, roles: ['superAdmin'] },
   { title: 'Shipping', url: '/admin/shipping', icon: Truck, roles: ['superAdmin'] },
   { title: 'Announcements', url: '/admin/announcements', icon: Megaphone, roles: ['superAdmin'] },
-  { title: 'WhatsApp Settings', url: '/admin/whatsapp', icon: MessageSquare, roles: ['superAdmin'] },
   { title: 'Social Media Orders', url: '/admin/social-orders', icon: Share2, roles: ['superAdmin', 'admin'] },
 ];
 

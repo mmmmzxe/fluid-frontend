@@ -330,117 +330,6 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
             </Card>
           </div>
 
-          {/* ── WhatsApp Confirmation & Deposit Status ─────────────────── */}
-          <Card className="border-green-200 bg-gradient-to-br from-green-50/50 via-white to-emerald-50/30 shadow-sm">
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center justify-between text-base">
-                <span className="flex items-center gap-2 text-green-900 font-semibold">
-                  <MessageSquare className="h-5 w-5 text-green-600" />
-                  WhatsApp Tracking & Confirmation
-                </span>
-                {order.whatsappConfirmation?.confirmedAt ? (
-                  <Badge className="bg-green-100 text-green-800 border-green-300 font-medium">
-                    Order Confirmed via WA
-                  </Badge>
-                ) : (
-                  <Badge variant="outline" className="text-yellow-700 bg-yellow-50 border-yellow-200">
-                    Awaiting WA Reply
-                  </Badge>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="bg-white/90 p-3 rounded-lg border border-green-100 shadow-xs">
-                  <div className="text-xs text-muted-foreground font-medium mb-1">Order Confirmation</div>
-                  {order.whatsappConfirmation?.confirmedAt ? (
-                    <div>
-                      <div className="font-semibold text-green-700 flex items-center gap-1.5 text-sm">
-                        <CheckCircle className="h-4 w-4 text-green-600" />
-                        Confirmed by Customer
-                      </div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        {new Date(order.whatsappConfirmation.confirmedAt).toLocaleString()}
-                      </div>
-                      {order.whatsappConfirmation.whatsappPhone && (
-                        <div className="text-xs text-gray-600 mt-0.5">
-                          Phone: <span className="font-mono font-medium">{order.whatsappConfirmation.whatsappPhone}</span>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-xs text-gray-500 italic flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-yellow-400 animate-pulse" />
-                      Pending confirmation response
-                    </div>
-                  )}
-                </div>
-
-                <div className="bg-white/90 p-3 rounded-lg border border-green-100 shadow-xs">
-                  <div className="text-xs text-muted-foreground font-medium mb-1">Deposit Confirmation</div>
-                  {order.depositConfirmation?.depositConfirmed ? (
-                    <div>
-                      <div className="font-semibold text-emerald-700 flex items-center gap-1.5 text-sm">
-                        <CheckCircle className="h-4 w-4 text-emerald-600" />
-                        Deposit Confirmed
-                      </div>
-                      <div className="text-xs text-gray-500 mt-1">
-                        {new Date(order.depositConfirmation.confirmedAt).toLocaleString()}
-                      </div>
-                      <div className="text-xs text-emerald-600 font-medium mt-0.5">
-                        Receipt verified via WhatsApp
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="text-xs text-gray-500 italic flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-gray-300" />
-                      Deposit receipt not received yet
-                    </div>
-                  )}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* ── Cancelled via WhatsApp ──────────────────────────────────── */}
-          {order.status === 'cancelled' && (order as any).whatsappConfirmation?.cancelledVia === 'whatsapp' && (
-            <Card className="border-red-200 bg-gradient-to-br from-red-50/60 via-white to-red-50/30 shadow-sm">
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center justify-between text-base">
-                  <span className="flex items-center gap-2 text-red-900 font-semibold">
-                    <XCircle className="h-5 w-5 text-red-500" />
-                    Cancelled via WhatsApp
-                  </span>
-                  <Badge className="bg-red-100 text-red-800 border-red-300 font-medium">
-                    Customer Cancelled
-                  </Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm">
-                <div className="bg-white/90 p-3 rounded-lg border border-red-100">
-                  <div className="text-xs text-muted-foreground font-medium mb-1">Cancellation Details</div>
-                  {(order as any).whatsappConfirmation?.cancelledAt && (
-                    <div className="text-xs text-gray-500">
-                      Cancelled at: <span className="font-medium text-gray-700">
-                        {new Date((order as any).whatsappConfirmation.cancelledAt).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
-                  {(order as any).whatsappConfirmation?.whatsappPhone && (
-                    <div className="text-xs text-gray-500 mt-1">
-                      WhatsApp: <span className="font-mono font-medium text-gray-700">
-                        {(order as any).whatsappConfirmation.whatsappPhone}
-                      </span>
-                    </div>
-                  )}
-                  <div className="text-xs text-red-500 font-medium mt-1.5">
-                    Customer replied ❌ <span className="font-arabic">إلغاء</span> / 2 on WhatsApp
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -475,12 +364,6 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                     <span className="flex items-center gap-2">
                       <Printer className="h-4 w-4" />
                       Deposit Receipt Screenshot
-                      {order.depositConfirmation?.confirmedVia === 'whatsapp' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-700 border border-green-200">
-                          <MessageSquare className="h-3 w-3" />
-                          Received via WhatsApp
-                        </span>
-                      )}
                     </span>
                     <a
                       href={normalizeImageUrl(order.depositReceipt.secure_url)}

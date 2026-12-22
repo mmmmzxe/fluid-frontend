@@ -18,8 +18,6 @@ export type { User, AuthResponse } from '@/types/auth';
 export type { CloudinaryImage, Category, SubCategory } from '@/types/category';
 export type { ProductVariant, Product } from '@/types/product';
 export type {
-  WhatsAppConfirmation,
-  DepositConfirmation,
   AkkedliSubmission,
   FlextockSubmission,
   OrderStatus,
@@ -39,7 +37,6 @@ export type {
   SellerStat,
 } from '@/types/social-order';
 export { SELLER_NAMES } from '@/types/social-order';
-export type { WhatsAppSettingsData } from '@/types/whatsapp';
 
 // ── API functions ──────────────────────────────────────────────────────────────
 export { authApi } from './admin/authApi';
@@ -53,7 +50,6 @@ export { supportApi } from './admin/supportApi';
 export { shippingApi } from './admin/shippingApi';
 export { announcementApi } from './admin/announcementApi';
 export { socialOrderApi } from './admin/socialOrderApi';
-export { whatsappSettingsApi } from './admin/whatsappApi';
 
 // ── HTTP client (default export kept for files that import `api` directly) ────
 export { adminApiClient as default } from './admin/httpClient';

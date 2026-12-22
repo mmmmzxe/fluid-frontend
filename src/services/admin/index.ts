@@ -13,4 +13,3 @@ export { supportApi } from './supportApi';
 export { shippingApi } from './shippingApi';
 export { announcementApi } from './announcementApi';
 export { socialOrderApi } from './socialOrderApi';
-export { whatsappSettingsApi } from './whatsappApi';
