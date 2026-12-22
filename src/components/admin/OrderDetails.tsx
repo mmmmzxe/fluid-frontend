@@ -46,6 +46,8 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
   const [depositInput, setDepositInput] = useState<string>(order.deposit?.toString() || '0');
   const [savingDeposit, setSavingDeposit] = useState(false);
   const [retryingAkkedli, setRetryingAkkedli] = useState(false);
+  const [retryingFlextock, setRetryingFlextock] = useState(false);
+  const [syncingFlextock, setSyncingFlextock] = useState(false);
 
   const handleRetryAkkedli = async () => {
     setRetryingAkkedli(true);
@@ -64,6 +66,39 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
       toast.error(error?.response?.data?.message || 'Failed to submit to Akkedli');
     } finally {
       setRetryingAkkedli(false);
+    }
+  };
+
+  const handleRetryFlextock = async () => {
+    setRetryingFlextock(true);
+    try {
+      const res = await orderApi.retryFlextock(order._id);
+      const updatedOrder = (res as any)?.data || res;
+      if (updatedOrder?.flextockSubmission?.status === 'submitted') {
+        toast.success(`Submitted to Flextock: ${updatedOrder.flextockSubmission.flextockOrderCode || `EXC-${order._id}`}`);
+      } else if (updatedOrder?.flextockSubmission?.status === 'failed') {
+        toast.error(`Flextock submission failed: ${updatedOrder.flextockSubmission.lastError || 'Unknown error'}`);
+      } else {
+        toast.success('Submitted to Flextock successfully');
+      }
+      if (onUpdate) onUpdate();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to submit to Flextock');
+    } finally {
+      setRetryingFlextock(false);
+    }
+  };
+
+  const handleSyncFlextock = async () => {
+    setSyncingFlextock(true);
+    try {
+      await orderApi.syncFlextock(order._id);
+      toast.success('Flextock status synced successfully');
+      if (onUpdate) onUpdate();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || 'Failed to sync with Flextock');
+    } finally {
+      setSyncingFlextock(false);
     }
   };
 
@@ -686,6 +721,106 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                   >
                     <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${retryingAkkedli ? 'animate-spin' : ''}`} />
                     {retryingAkkedli ? 'Submitting to Akkedli...' : 'Submit to Akkedli'}
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* ── Flextock Fulfillment Card ────────────────────────────────────── */}
+          <Card className="border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-blue-50/30 to-white shadow-sm overflow-hidden">
+            <CardHeader className="pb-3 border-b border-indigo-100/60">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <CardTitle className="flex items-center gap-2.5 text-base text-gray-900">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+                    <Truck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="font-bold">Flextock Fulfillment</span>
+                    <span className="block text-xs text-muted-foreground font-normal">
+                      Automated courier dispatch &amp; delivery tracking
+                    </span>
+                  </div>
+                </CardTitle>
+
+                <div>
+                  {order.flextockSubmission?.status === 'submitted' && (
+                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300 font-semibold text-xs py-1 px-3">
+                      <CheckCircle className="h-3.5 w-3.5 mr-1 text-emerald-600" /> Submitted to Flextock
+                    </Badge>
+                  )}
+                  {order.flextockSubmission?.status === 'failed' && (
+                    <Badge className="bg-rose-100 text-rose-800 border-rose-300 font-semibold text-xs py-1 px-3">
+                      <AlertCircle className="h-3.5 w-3.5 mr-1 text-rose-600" /> Submission Failed
+                    </Badge>
+                  )}
+                  {(!order.flextockSubmission || order.flextockSubmission?.status === 'not_submitted') && (
+                    <Badge className="bg-amber-50 text-amber-800 border-amber-300 font-medium text-xs py-1 px-3">
+                      {order.status === 'placed' || order.status === 'on_way' ? 'Pending Submission' : 'Not Submitted'}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-sm">
+                <div className="bg-white/80 p-3 rounded-lg border border-indigo-100">
+                  <span className="text-xs text-muted-foreground font-medium block">Flextock Order Code</span>
+                  <span className="font-mono font-bold text-gray-800">
+                    {order.flextockSubmission?.flextockOrderCode || `EXC-${order._id}`}
+                  </span>
+                </div>
+
+                <div className="bg-white/80 p-3 rounded-lg border border-indigo-100">
+                  <span className="text-xs text-muted-foreground font-medium block">Submission Status</span>
+                  <span className="font-semibold text-gray-800 capitalize">
+                    {order.flextockSubmission?.status?.replace('_', ' ') || 'Not Submitted'}
+                  </span>
+                </div>
+
+                <div className="bg-white/80 p-3 rounded-lg border border-indigo-100">
+                  <span className="text-xs text-muted-foreground font-medium block">Attempts</span>
+                  <span className="font-semibold text-gray-800">
+                    {order.flextockSubmission?.attempts || 0} attempt(s)
+                  </span>
+                </div>
+              </div>
+
+              {order.flextockSubmission?.lastStatusNote && (
+                <div className="bg-blue-100/70 p-3 rounded-lg border border-blue-200 text-xs text-blue-900">
+                  <span className="font-bold block mb-0.5">Tracking Update:</span>
+                  {order.flextockSubmission.lastStatusNote}
+                </div>
+              )}
+
+              {order.flextockSubmission?.lastError && (
+                <div className="bg-rose-50 p-3 rounded-lg border border-rose-200 text-xs text-rose-800">
+                  <span className="font-bold block mb-0.5">Last Error:</span>
+                  {order.flextockSubmission.lastError}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <Button
+                  size="sm"
+                  disabled={retryingFlextock}
+                  onClick={handleRetryFlextock}
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs"
+                >
+                  <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${retryingFlextock ? 'animate-spin' : ''}`} />
+                  {order.flextockSubmission?.status === 'submitted' ? 'Re-Submit to Flextock' : 'Submit to Flextock'}
+                </Button>
+
+                {(order.flextockSubmission?.status === 'submitted' || order.flextockSubmission?.flextockOrderCode) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={syncingFlextock}
+                    onClick={handleSyncFlextock}
+                    className="bg-white border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-xs rounded-lg"
+                  >
+                    <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${syncingFlextock ? 'animate-spin' : ''}`} />
+                    {syncingFlextock ? 'Syncing...' : 'Sync Courier Status'}
                   </Button>
                 )}
               </div>

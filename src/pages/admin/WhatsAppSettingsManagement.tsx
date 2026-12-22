@@ -344,7 +344,7 @@ const WhatsAppSettingsManagement: React.FC = () => {
                     id="botPhone"
                     value={settings.botPhone}
                     onChange={(e) => handleChange('botPhone', e.target.value)}
-                    placeholder="e.g. 201286198016"
+                    placeholder="e.g. 201043401076"
                     className="font-mono text-sm border-slate-300 dark:border-slate-700 rounded-xl"
                   />
                   <p className="text-xs text-slate-500">

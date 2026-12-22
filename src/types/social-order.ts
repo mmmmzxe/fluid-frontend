@@ -1,5 +1,5 @@
 import type { CloudinaryImage } from './category';
-import type { AkkedliSubmission } from './order';
+import type { AkkedliSubmission, FlextockSubmission } from './order';
 
 export interface EditHistoryItem {
   editedBy: string;
@@ -57,8 +57,9 @@ export interface SocialOrder {
   city: string;
   deliveryNotes?: string;
 
-  // Akkedli Tracking
+  // Akkedli & Flextock Tracking
   akkedliSubmission?: AkkedliSubmission;
+  flextockSubmission?: FlextockSubmission;
   createdAt: string;
   updatedAt: string;
 }

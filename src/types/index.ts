@@ -6,6 +6,7 @@ export type {
   WhatsAppConfirmation,
   DepositConfirmation,
   AkkedliSubmission,
+  FlextockSubmission,
   OrderStatus,
   Order,
 } from './order';

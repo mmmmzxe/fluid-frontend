@@ -22,6 +22,7 @@ import {
   PlusCircle,
   Minus,
   MessageSquare,
+  Truck,
   AlertCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -684,6 +685,36 @@ function AkkedliBadge({ submission }: { submission?: SocialOrder['akkedliSubmiss
   );
 }
 
+function FlextockBadge({ submission }: { submission?: SocialOrder['flextockSubmission'] }) {
+  if (submission?.status === 'submitted') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"
+        title={`Flextock Code: ${submission.flextockOrderCode || 'Submitted'}`}
+      >
+        <Truck className="h-3 w-3 text-indigo-600" />
+        {submission.flextockOrderCode ? submission.flextockOrderCode.slice(0, 14) : 'Submitted'}
+      </span>
+    );
+  }
+  if (submission?.status === 'failed') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"
+        title={submission.lastError || 'Submission failed'}
+      >
+        <AlertCircle className="h-3 w-3 text-rose-500" />
+        Failed
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs text-gray-400 bg-gray-50 border border-gray-100">
+      —
+    </span>
+  );
+}
+
 
 /** Get a display summary of an order's products */
 function getProductSummary(order: SocialOrder): { name: string; thumb?: string; extraCount: number } {
@@ -759,6 +790,29 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
     }
   };
 
+  const handleBulkSubmitFlextock = async () => {
+    if (selectedIds.length === 0) return;
+    setBulkSubmitting(true);
+    try {
+      const res = await socialOrderApi.bulkSubmitFlextock(selectedIds);
+      const results = res.data || [];
+      const submittedCount = results.filter((r) => r.status === 'submitted').length;
+      const failedCount = results.filter((r) => r.status === 'failed').length;
+      if (submittedCount > 0) {
+        toast.success(`Successfully submitted ${submittedCount} order(s) to Flextock!`);
+      }
+      if (failedCount > 0) {
+        toast.error(`${failedCount} order(s) failed Flextock submission.`);
+      }
+      setSelectedIds([]);
+      onRefresh?.();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to submit orders to Flextock');
+    } finally {
+      setBulkSubmitting(false);
+    }
+  };
+
   const handleStatus = async (e: React.MouseEvent, id: string, status: 'confirmed' | 'cancelled') => {
     e.stopPropagation();
     if (!onStatusChange) return;
@@ -818,6 +872,15 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
             </Button>
             <Button
               size="sm"
+              disabled={bulkSubmitting}
+              onClick={handleBulkSubmitFlextock}
+              className="bg-white text-indigo-700 hover:bg-indigo-50 font-bold shadow-md h-9 px-4 rounded-xl text-xs"
+            >
+              <Truck className={`mr-1.5 h-4 w-4 ${bulkSubmitting ? 'animate-bounce' : ''}`} />
+              {bulkSubmitting ? 'Submitting to Flextock...' : `Submit ${selectedIds.length} to Flextock`}
+            </Button>
+            <Button
+              size="sm"
               variant="ghost"
               disabled={bulkSubmitting}
               onClick={() => setSelectedIds([])}
@@ -852,6 +915,7 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
                 <th className="text-left py-3.5 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
                 <th className="text-left py-3.5 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
                 <th className="text-left py-3.5 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Akkedli</th>
+                <th className="text-left py-3.5 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Flextock</th>
                 <th className="text-left py-3.5 px-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Total</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
@@ -926,6 +990,7 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
                   </td>
                   <td className="py-4 px-4"><StatusBadge status={order.status} /></td>
                   <td className="py-4 px-4"><AkkedliBadge submission={order.akkedliSubmission} /></td>
+                  <td className="py-4 px-4"><FlextockBadge submission={order.flextockSubmission} /></td>
                   <td className="py-4 px-4">
                     <span className="font-semibold text-gray-800 text-sm">
                       {totalPrice.toLocaleString()} EGP

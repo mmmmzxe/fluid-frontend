@@ -51,6 +51,30 @@ const OrderManagement: React.FC = () => {
     }
   };
 
+  const handleBatchSubmitToFlextock = async () => {
+    if (selectedOrderIds.length === 0) return;
+    try {
+      setBatchSubmitting(true);
+      const res = await orderApi.bulkSubmitFlextock(selectedOrderIds);
+      const results = res.data || [];
+      const successful = results.filter((r) => r.status === 'success').length;
+      const failed = results.filter((r) => r.status === 'failed').length;
+
+      if (failed === 0) {
+        toast.success(`All ${successful} orders submitted to Flextock successfully!`);
+      } else {
+        toast.warning(`${successful} orders submitted, ${failed} failed.`);
+      }
+
+      setSelectedOrderIds([]);
+      fetchOrders();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'Failed to submit selected orders to Flextock');
+    } finally {
+      setBatchSubmitting(false);
+    }
+  };
+
   const fetchOrders = async () => {
     try {
       setLoading(true);
@@ -355,6 +379,40 @@ const OrderManagement: React.FC = () => {
       },
     },
     {
+      key: 'flextockSubmission' as any,
+      title: 'Flextock',
+      render: (_, row: Order) => {
+        const sub = row.flextockSubmission;
+        if (sub?.status === 'submitted') {
+          return (
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"
+              title={`Flextock Code: ${sub.flextockOrderCode || 'Submitted'}`}
+            >
+              <Truck className="h-3 w-3 text-indigo-600" />
+              {sub.flextockOrderCode ? sub.flextockOrderCode.slice(0, 14) : 'Submitted'}
+            </span>
+          );
+        }
+        if (sub?.status === 'failed') {
+          return (
+            <span
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200"
+              title={sub.lastError || 'Submission failed'}
+            >
+              <XCircle className="h-3 w-3 text-rose-500" />
+              Failed
+            </span>
+          );
+        }
+        return (
+          <span className="text-xs text-gray-400">
+            {row.status === 'placed' || row.status === 'on_way' ? 'Pending' : '—'}
+          </span>
+        );
+      },
+    },
+    {
       key: 'createdAt',
       title: 'Date',
       render: (value) => new Date(value).toLocaleDateString(),
@@ -402,6 +460,19 @@ const OrderManagement: React.FC = () => {
         }
       },
       icon: <MessageSquare className="h-4 w-4" />,
+    },
+    {
+      label: 'Submit to Flextock',
+      onClick: async (order: Order) => {
+        try {
+          await orderApi.retryFlextock(order._id);
+          toast.success('Submitted to Flextock successfully');
+          fetchOrders();
+        } catch (error: any) {
+          toast.error(error?.response?.data?.message || 'Failed to submit to Flextock');
+        }
+      },
+      icon: <Truck className="h-4 w-4" />,
     },
     {
       label: 'Mark as On Way',
@@ -492,6 +563,15 @@ const OrderManagement: React.FC = () => {
             >
               <MessageSquare className={`mr-1.5 h-4 w-4 ${batchSubmitting ? 'animate-bounce' : ''}`} />
               {batchSubmitting ? 'Submitting to Akkedli...' : `Submit ${selectedOrderIds.length} to Akkedli`}
+            </Button>
+            <Button
+              size="sm"
+              disabled={batchSubmitting}
+              onClick={handleBatchSubmitToFlextock}
+              className="bg-white text-indigo-700 hover:bg-indigo-50 font-bold shadow-md h-9 px-4 rounded-xl text-xs"
+            >
+              <Truck className={`mr-1.5 h-4 w-4 ${batchSubmitting ? 'animate-bounce' : ''}`} />
+              {batchSubmitting ? 'Submitting to Flextock...' : `Submit ${selectedOrderIds.length} to Flextock`}
             </Button>
             <Button
               size="sm"
