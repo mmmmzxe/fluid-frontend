@@ -759,18 +759,24 @@ function getTotalPrice(order: SocialOrder): number {
 }
 
 function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false, onView, onStatusChange, onRefresh }: OrdersTableProps) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const pageCount = Math.max(1, Math.ceil(orders.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleOrders = orders.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  useEffect(() => { setPage(1); setSelectedIds([]); }, [orders]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
 
-  const isAllSelected = orders.length > 0 && orders.every((o) => selectedIds.includes(o._id));
-  const isSomeSelected = orders.some((o) => selectedIds.includes(o._id)) && !isAllSelected;
+  const isAllSelected = visibleOrders.length > 0 && visibleOrders.every((o) => selectedIds.includes(o._id));
+  const isSomeSelected = visibleOrders.some((o) => selectedIds.includes(o._id)) && !isAllSelected;
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
-      setSelectedIds([]);
+      setSelectedIds((ids) => ids.filter((id) => !visibleOrders.some((o) => o._id === id)));
     } else {
-      setSelectedIds(orders.map((o) => o._id));
+      setSelectedIds((ids) => [...new Set([...ids, ...visibleOrders.map((o) => o._id)])]);
     }
   };
 
@@ -931,7 +937,7 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50 bg-white">
-              {orders.map((order, i) => {
+              {visibleOrders.map((order, i) => {
                 const summary = getProductSummary(order);
                 const totalQty = getTotalQty(order);
                 const totalPrice = getTotalPrice(order);
@@ -1041,6 +1047,17 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
             })}
           </tbody>
         </table>
+      </div>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, orders.length)} of {orders.length}</span>
+      <div className="flex items-center gap-2">
+        <select aria-label="Orders per page" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="rounded-md border p-2">
+          {[10, 20, 50, 100].map((size) => <option key={size} value={size}>{size} per page</option>)}
+        </select>
+        <Button variant="outline" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</Button>
+        <span>Page {currentPage} of {pageCount}</span>
+        <Button variant="outline" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>Next</Button>
       </div>
     </div>
     </div>
