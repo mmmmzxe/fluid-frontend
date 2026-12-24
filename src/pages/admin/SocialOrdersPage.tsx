@@ -767,6 +767,19 @@ function OrdersTable({ orders, pagination, onPageChange, onSizeChange, loading, 
   const visibleOrders = orders;
   const setPage = onPageChange;
   const setPageSize = onSizeChange;
+  const paginationControls = (
+    <nav aria-label="Order pagination" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white p-3 text-sm">
+      <span>{total ? `Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, total)} of ${total}` : '0 orders'}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <select aria-label="Orders per page" value={pageSize} onChange={(e) => { setPage(1); setPageSize(Number(e.target.value)); }} className="rounded-md border p-2">
+          {[10, 20, 50, 100].map((size) => <option key={size} value={size}>{size} per page</option>)}
+        </select>
+        <Button variant="outline" disabled={currentPage <= 1 || loading} onClick={() => setPage(currentPage - 1)}>Previous</Button>
+        <span>Page {currentPage} of {pageCount}</span>
+        <Button variant="outline" disabled={currentPage >= pageCount || loading} onClick={() => setPage(currentPage + 1)}>Next</Button>
+      </div>
+    </nav>
+  );
   useEffect(() => { setSelectedIds([]); }, [orders]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -862,6 +875,7 @@ function OrdersTable({ orders, pagination, onPageChange, onSizeChange, loading, 
 
   return (
     <div className="space-y-4">
+      {paginationControls}
       {/* Batch Action Toolbar for Akkedli */}
       {isSuperAdmin && selectedIds.length > 0 && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-xl border border-white/20 animate-in fade-in slide-in-from-top-2 duration-200">
