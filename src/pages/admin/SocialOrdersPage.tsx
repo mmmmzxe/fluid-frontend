@@ -2,11 +2,13 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useRedux';
 import { socialOrderApi, SocialOrder, SocialProduct, SocialVariant, SellerStat } from '@/services/adminApi';
+import { printSocialInvoice } from '@/utils/printInvoice';
 import { toast } from 'sonner';
 import {
   ShoppingBag,
   Plus,
   Eye,
+  Printer,
   BarChart3,
   Package,
   User,
@@ -767,20 +769,30 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
     }
   };
 
+  const showBulkResult = (
+    provider: 'Akkedli' | 'Flextock',
+    results: { id: string; status: string; error?: string }[],
+  ) => {
+    const submitted = results.filter((result) => result.status === 'submitted');
+    const failed = results.filter((result) => result.status === 'failed');
+    const skipped = results.filter((result) => result.status === 'skipped');
+
+    if (submitted.length) toast.success(`Submitted ${submitted.length} order(s) to ${provider}.`);
+    if (failed.length) {
+      toast.error(`${failed.length} order(s) failed: ${failed[0].error || `Could not submit to ${provider}`}`);
+    }
+    if (skipped.length) {
+      toast.info(`${skipped.length} order(s) skipped: ${skipped[0].error || 'No action required'}`);
+    }
+  };
+
   const handleBulkSubmitAkkedli = async () => {
     if (selectedIds.length === 0) return;
     setBulkSubmitting(true);
     try {
       const res = await socialOrderApi.bulkSubmitAkkedli(selectedIds);
       const results = res.data || [];
-      const submittedCount = results.filter((r) => r.status === 'submitted').length;
-      const failedCount = results.filter((r) => r.status === 'failed').length;
-      if (submittedCount > 0) {
-        toast.success(`Successfully submitted ${submittedCount} order(s) to Akkedli!`);
-      }
-      if (failedCount > 0) {
-        toast.error(`${failedCount} order(s) failed Akkedli submission.`);
-      }
+      showBulkResult('Akkedli', results);
       setSelectedIds([]);
       onRefresh?.();
     } catch (err: any) {
@@ -796,14 +808,7 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
     try {
       const res = await socialOrderApi.bulkSubmitFlextock(selectedIds);
       const results = res.data || [];
-      const submittedCount = results.filter((r) => r.status === 'submitted').length;
-      const failedCount = results.filter((r) => r.status === 'failed').length;
-      if (submittedCount > 0) {
-        toast.success(`Successfully submitted ${submittedCount} order(s) to Flextock!`);
-      }
-      if (failedCount > 0) {
-        toast.error(`${failedCount} order(s) failed Flextock submission.`);
-      }
+      showBulkResult('Flextock', results);
       setSelectedIds([]);
       onRefresh?.();
     } catch (err: any) {
@@ -1019,6 +1024,11 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
                         onClick={(e) => { e.stopPropagation(); onView(order._id); }}>
                         <Eye className="h-4 w-4 mr-1" />View
                       </Button>
+                      <Button size="sm" variant="ghost"
+                        className="h-8 text-slate-600 hover:text-slate-800 hover:bg-slate-50"
+                        onClick={(e) => { e.stopPropagation(); printSocialInvoice(order); }}>
+                        <Printer className="h-4 w-4 mr-1" />Print
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -1183,8 +1193,12 @@ const SocialOrdersPage: React.FC = () => {
 
   const handleStatusChange = async (id: string, status: 'confirmed' | 'cancelled') => {
     try {
-      await socialOrderApi.updateStatus(id, status);
-      toast.success(`Order ${status === 'confirmed' ? 'confirmed' : 'cancelled'} successfully!`);
+      const { data: updatedOrder } = await socialOrderApi.updateStatus(id, status);
+      if (status === 'confirmed' && updatedOrder.flextockSubmission?.status === 'failed') {
+        toast.error(`Order confirmed, but Flextock failed: ${updatedOrder.flextockSubmission.lastError || 'Unknown error'}`);
+      } else {
+        toast.success(`Order ${status === 'confirmed' ? 'confirmed and submitted' : 'cancelled'} successfully!`);
+      }
       loadAllOrders();
     } catch {
       toast.error('Failed to update order status');

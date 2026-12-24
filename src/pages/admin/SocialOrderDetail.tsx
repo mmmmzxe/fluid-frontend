@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useRedux';
 import { socialOrderApi, SocialOrder, SocialProduct } from '@/services/adminApi';
+import { printSocialInvoice } from '@/utils/printInvoice';
 import { toast } from 'sonner';
 import {
   ArrowLeft,
@@ -31,6 +32,7 @@ import {
   MessageSquare,
   Truck,
   RefreshCw,
+  Printer,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -483,11 +485,16 @@ const SocialOrderDetail: React.FC = () => {
             <h1 className="text-lg font-bold text-gray-900">Order Detail</h1>
           </div>
         </div>
-        {canEdit && (
-          <Button onClick={openEditModal} className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-sm">
-            <Edit className="mr-2 h-4 w-4" />Edit Order
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => printSocialInvoice(order)} className="rounded-xl">
+            <Printer className="mr-2 h-4 w-4" />Print Invoice
           </Button>
-        )}
+          {canEdit && (
+            <Button onClick={openEditModal} className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-sm">
+              <Edit className="mr-2 h-4 w-4" />Edit Order
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Re-confirmation Notice */}

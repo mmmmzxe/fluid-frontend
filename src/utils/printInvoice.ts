@@ -1,4 +1,4 @@
-import { Order } from '@/services/adminApi';
+import type { Order, SocialOrder } from '@/services/adminApi';
 import Logo from '@/assets/Logo.png';
 
 export const printInvoice = (order: Order, deposit: number = 0) => {
@@ -281,5 +281,47 @@ export const printInvoice = (order: Order, deposit: number = 0) => {
 
   printWindow.document.write(htmlContent);
   printWindow.document.close();
+};
+
+/** Adapts a social-media order to the same receipt format used by website orders. */
+export const printSocialInvoice = (order: SocialOrder) => {
+  const products = order.products?.length
+    ? order.products.flatMap((product) => product.variants.map((variant) => ({
+        name: product.productName,
+        productId: product.productName,
+        unitPrice: product.price,
+        finalPrice: product.price,
+        quantity: variant.quantity,
+        color: variant.color,
+        size: variant.size,
+      })))
+    : [{
+        name: order.productName || 'Product',
+        productId: order.productName || 'Product',
+        unitPrice: order.price || 0,
+        finalPrice: order.price || 0,
+        quantity: order.quantity || 1,
+        color: order.color,
+        size: order.size,
+      }];
+
+  const subtotal = products.reduce(
+    (total, product) => total + Number(product.unitPrice || 0) * Number(product.quantity || 0),
+    0,
+  );
+
+  const invoiceOrder = {
+    _id: order._id,
+    createdAt: order.createdAt,
+    createdBy: { name: order.customerName, email: '', phone: order.customerPhone },
+    address: `${order.customerAddress}${order.city ? `, ${order.city}` : ''}`,
+    phone: order.customerPhone,
+    products,
+    subTotal: subtotal,
+    finalPrice: subtotal,
+    paymentWay: 'cash',
+  } as Order;
+
+  printInvoice(invoiceOrder, Number(order.deposit || 0));
 };
 
