@@ -608,6 +608,9 @@ function CreateOrderForm({ sellerName, isSuperAdmin, onCreated }: CreateFormProp
 
 // ─── Orders Table ─────────────────────────────────────────────────────────────
 interface OrdersTableProps {
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  onPageChange: (page: number) => void;
+  onSizeChange: (size: number) => void;
   orders: SocialOrder[];
   loading: boolean;
   showSeller?: boolean;
@@ -758,13 +761,13 @@ function getTotalPrice(order: SocialOrder): number {
   return (order.price ?? 0) * (order.quantity ?? 1);
 }
 
-function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false, onView, onStatusChange, onRefresh }: OrdersTableProps) {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const pageCount = Math.max(1, Math.ceil(orders.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const visibleOrders = orders.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  useEffect(() => { setPage(1); setSelectedIds([]); }, [orders]);
+function OrdersTable({ orders, pagination, onPageChange, onSizeChange, loading, showSeller = false, isSuperAdmin = false, onView, onStatusChange, onRefresh }: OrdersTableProps) {
+  const { page: currentPage, limit: pageSize, total } = pagination;
+  const pageCount = Math.max(1, pagination.totalPages);
+  const visibleOrders = orders;
+  const setPage = onPageChange;
+  const setPageSize = onSizeChange;
+  useEffect(() => { setSelectedIds([]); }, [orders]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
@@ -967,7 +970,7 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
                       </td>
                     )}
                     <td className="py-4 px-4">
-                    <span className="font-semibold text-purple-700 text-sm">{orderSerial(order, i)}</span>
+                    <span className="font-semibold text-purple-700 text-sm">{orderSerial(order, (currentPage - 1) * pageSize + i)}</span>
                   </td>
                   <td className="py-4 px-4">
                     <div className="flex items-center gap-3">
@@ -1050,7 +1053,7 @@ function OrdersTable({ orders, loading, showSeller = false, isSuperAdmin = false
       </div>
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-      <span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, orders.length)} of {orders.length}</span>
+      <span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, total)} of {total}</span>
       <div className="flex items-center gap-2">
         <select aria-label="Orders per page" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="rounded-md border p-2">
           {[10, 20, 50, 100].map((size) => <option key={size} value={size}>{size} per page</option>)}
@@ -1163,42 +1166,22 @@ const SocialOrdersPage: React.FC = () => {
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [loadingStats, setLoadingStats] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, totalPages: 0 });
 
   const sellerName = (user?.name as SellerName) ?? '';
 
-  // Search helper — checks customer + all products
-  const matchesSearch = (order: SocialOrder, q: string): boolean => {
-    if (order.customerName?.toLowerCase().includes(q)) return true;
-    if (order.customerPhone?.includes(q)) return true;
-    if (order.createdBy?.toLowerCase().includes(q)) return true;
-    if (order.products?.some((p) => p.productName.toLowerCase().includes(q))) return true;
-    if (order.productName?.toLowerCase().includes(q)) return true;
-    return false;
-  };
-
-  const filteredMyOrders = useMemo(() => {
-    if (!searchQuery.trim()) return myOrders;
-    const q = searchQuery.toLowerCase().trim();
-    return myOrders.filter((o) => matchesSearch(o, q));
-  }, [myOrders, searchQuery]);
-
-  const filteredAllOrders = useMemo(() => {
-    if (!searchQuery.trim()) return allOrders;
-    const q = searchQuery.toLowerCase().trim();
-    return allOrders.filter((o) => matchesSearch(o, q));
-  }, [allOrders, searchQuery]);
-
-  const loadMyOrders = async () => {
+  const loadPage = async (mine: boolean) => {
     setLoadingOrders(true);
-    try { const res = await socialOrderApi.getMyOrders(); setMyOrders(res.data); }
+    try {
+      const res = await socialOrderApi.getPage(mine, pagination.page, pagination.limit, searchQuery);
+      (mine ? setMyOrders : setAllOrders)(res.data);
+      setPagination((previous) => ({ ...previous, ...res.pagination }));
+    }
     catch { } finally { setLoadingOrders(false); }
   };
+  const loadMyOrders = () => loadPage(true);
 
-  const loadAllOrders = async () => {
-    setLoadingOrders(true);
-    try { const res = await socialOrderApi.getAll(); setAllOrders(res.data); }
-    catch { } finally { setLoadingOrders(false); }
-  };
+  const loadAllOrders = () => loadPage(false);
 
   const loadStats = async () => {
     setLoadingStats(true);
@@ -1207,9 +1190,9 @@ const SocialOrdersPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (isSuperAdmin) { loadAllOrders(); loadStats(); }
-    else { loadMyOrders(); }
-  }, [isSuperAdmin]);
+    void loadPage(!isSuperAdmin);
+  }, [isSuperAdmin, pagination.page, pagination.limit, searchQuery]);
+  useEffect(() => { if (isSuperAdmin) void loadStats(); }, [isSuperAdmin]);
 
   const handleView = (id: string) => navigate(`/admin/social-orders/${id}`);
 
@@ -1231,10 +1214,10 @@ const SocialOrdersPage: React.FC = () => {
     <div className="relative w-full sm:w-80">
       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-purple-400" />
       <Input type="text" placeholder="Search by customer name or phone..."
-        value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+        value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setPagination((p) => ({ ...p, page: 1 })); }}
         className="pl-9 pr-8 bg-white border-purple-200 focus:border-purple-400 rounded-xl text-sm" />
       {searchQuery && (
-        <button onClick={() => setSearchQuery('')}
+        <button onClick={() => { setSearchQuery(''); setPagination((p) => ({ ...p, page: 1 })); }}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
           <X className="h-3.5 w-3.5" />
         </button>
@@ -1284,7 +1267,9 @@ const SocialOrdersPage: React.FC = () => {
           </div>
 
           {adminTab === 'my-orders' && (
-            <OrdersTable orders={filteredMyOrders} loading={loadingOrders} showSeller={false}
+            <OrdersTable pagination={pagination} onPageChange={(page) => setPagination((p) => ({ ...p, page }))}
+              onSizeChange={(limit) => setPagination((p) => ({ ...p, limit, page: 1 }))}
+              orders={myOrders} loading={loadingOrders} showSeller={false}
               isSuperAdmin={false} onView={handleView} onRefresh={loadMyOrders} />
           )}
           {adminTab === 'create' && (
@@ -1323,7 +1308,9 @@ const SocialOrdersPage: React.FC = () => {
           </div>
 
           {superTab === 'all-orders' && (
-            <OrdersTable orders={filteredAllOrders} loading={loadingOrders} showSeller={true}
+            <OrdersTable pagination={pagination} onPageChange={(page) => setPagination((p) => ({ ...p, page }))}
+              onSizeChange={(limit) => setPagination((p) => ({ ...p, limit, page: 1 }))}
+              orders={allOrders} loading={loadingOrders} showSeller={true}
               isSuperAdmin={true} onView={handleView} onStatusChange={handleStatusChange} onRefresh={loadAllOrders} />
           )}
           {superTab === 'stats' && (<SellerStatsView stats={stats} loading={loadingStats} />)}

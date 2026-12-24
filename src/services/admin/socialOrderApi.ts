@@ -2,7 +2,19 @@ import { adminApiClient as api } from './httpClient';
 import type { ApiResponse } from '@/types/api';
 import type { SocialOrder, SellerStat } from '@/types/social-order';
 
+export interface SocialOrderPage {
+  message: string;
+  data: SocialOrder[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
 export const socialOrderApi = {
+  getPage: async (mine: boolean, page: number, limit: number, search: string): Promise<SocialOrderPage> => {
+    const response = await api.get(mine ? '/social-orders/my-orders' : '/social-orders', {
+      params: { page, limit, search, _: Date.now() },
+    });
+    return response.data;
+  },
   /** Create a social order — accepts multipart/form-data for image upload */
   create: async (formData: FormData): Promise<ApiResponse<SocialOrder>> => {
     const response = await api.post('/social-orders', formData, {
