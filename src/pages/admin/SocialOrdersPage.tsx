@@ -159,7 +159,9 @@ function ProductCard({ product, index, canRemove, onChange, onRemove }: ProductC
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Image upload */}
         <div className="sm:col-span-2">
-          <Label className="text-xs font-medium text-gray-700 mb-1.5 block">Product Image (Optional)</Label>
+          <Label className="text-xs font-medium text-gray-700 mb-1.5 block">
+            Product Image <span className="text-red-500">*</span>
+          </Label>
           {product.imagePreview ? (
             <div className="relative inline-block">
               <img
@@ -181,7 +183,7 @@ function ProductCard({ product, index, canRemove, onChange, onRemove }: ProductC
               onClick={() => fileRef.current?.click()}
             >
               <Upload className="h-5 w-5 text-purple-400" />
-              <span className="text-xs text-gray-500">Click to upload</span>
+              <span className="text-xs text-gray-500">Click to upload a product image</span>
             </div>
           )}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
@@ -371,8 +373,11 @@ function CreateOrderForm({ sellerName, isSuperAdmin, onCreated }: CreateFormProp
       toast.error('Please fill in all customer fields.'); return;
     }
     for (const p of products) {
-      if (!p.productName || !p.price) {
+      if (!p.productName.trim() || !p.price) {
         toast.error('Each product must have a name and price.'); return;
+      }
+      if (!p.imageFile) {
+        toast.error('Each product must have an image.'); return;
       }
       for (const v of p.variants) {
         if (!v.quantity || Number(v.quantity) < 1) {
